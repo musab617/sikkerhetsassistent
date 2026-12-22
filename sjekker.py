@@ -1,0 +1,49 @@
+import re
+
+HASTEORD = ["haster", "umiddelbart", "innen 24 timer", "sperret", "stengt",
+            "bekreft", "verifiser", "passord", "bankid", "urgent", "suspended"]
+
+RISIKO_DOMENER = (".xyz", ".top", ".click", ".zip", ".ru")
+
+
+def finn_lenker(tekst):
+    return re.findall(r"https?://[^\s<>\"',]+", tekst)
+
+
+def finn_avsender_domene(tekst):
+    treff = re.search(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)", tekst)
+    return treff.group(1).lower() if treff else None
+
+
+def sjekk_lenker(tekst):
+    funn = []
+    for lenke in finn_lenker(tekst):
+        domene = lenke.split("/")[2].lower()
+        if lenke.startswith("http://"):
+            funn.append(f"Usikker lenke (ikke https): {lenke}")
+        if re.fullmatch(r"[\d.]+(:\d+)?", domene):
+            funn.append(f"Lenken går til en IP-adresse: {lenke}")
+        if domene.endswith(RISIKO_DOMENER):
+            funn.append(f"Lenken bruker et domene som ofte misbrukes: {domene}")
+    return funn
+
+
+def sjekk_avsender(tekst):
+    avsender = finn_avsender_domene(tekst)
+    if not avsender:
+        return []
+    funn = []
+    for lenke in finn_lenker(tekst):
+        domene = lenke.split("/")[2].lower()
+        if not domene.endswith(avsender):
+            funn.append(f"Avsender ({avsender}) og lenke ({domene}) har ulike domener")
+    return funn
+
+
+def sjekk_hasteord(tekst):
+    liten = tekst.lower()
+    return [f"Presser deg til å handle raskt: «{o}»" for o in HASTEORD if o in liten]
+
+
+def kjor_alle_sjekker(tekst):
+    return sjekk_lenker(tekst) + sjekk_avsender(tekst) + sjekk_hasteord(tekst)
