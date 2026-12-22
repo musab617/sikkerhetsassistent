@@ -72,3 +72,12 @@ def les_ai_risiko(ai_tekst):
 
 def samlet_risiko(funn, ai_tekst):
     return max(regel_risiko(funn), les_ai_risiko(ai_tekst), key=NIVAER.index)
+
+
+
+def skjul_personopplysninger(tekst):
+    tekst = re.sub(r"\b\d{4}[.\s]\d{2}[.\s]\d{5}\b", "[KONTONUMMER]", tekst)
+    tekst = re.sub(r"\b\d{6}\s?\d{5}\b", "[FØDSELSNUMMER]", tekst)
+    tekst = re.sub(r"(?:\+47\s?)?\b(?:\d\s?){7}\d\b", "[TELEFON]", tekst)
+    tekst = re.sub(r"[\w.+-]+@", "[NAVN]@", tekst)
+    return tekst

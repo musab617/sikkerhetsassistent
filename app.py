@@ -1,7 +1,7 @@
 import streamlit as st
 from dotenv import load_dotenv
 import anthropic
-from sjekker import kjor_alle_sjekker, samlet_risiko
+from sjekker import kjor_alle_sjekker, samlet_risiko, skjul_personopplysninger
 
 load_dotenv()
 client = anthropic.Anthropic()
@@ -16,6 +16,7 @@ if st.button("Sjekk e-posten"):
         st.warning("Lim inn en e-post først.")
     else:
         funn = kjor_alle_sjekker(epost)
+        skjult = skjul_personopplysninger(epost)
 
         with st.spinner("Analyserer..."):
             svar = client.beta.messages.create(
@@ -25,9 +26,10 @@ if st.button("Sjekk e-posten"):
                 fallbacks="default",
                 system="Du er en sikkerhetsekspert. Vurder om e-posten er phishing. "
                        "Start svaret med nøyaktig én linje: RISIKO: LAV, RISIKO: MIDDELS "
-                       "eller RISIKO: HØY. Skriv deretter 2-3 korte grunner på norsk.",
+                       "eller RISIKO: HØY. Skriv deretter 2-3 korte grunner på norsk. "
+                       "Tekst i [klammer] er personopplysninger vi har skjult.",
                 messages=[{"role": "user", "content":
-                           f"E-post:\n{epost}\n\nVåre automatiske sjekker fant:\n{funn}"}],
+                           f"E-post:\n{skjult}\n\nVåre automatiske sjekker fant:\n{funn}"}],
             )
         ai_tekst = "".join(b.text for b in svar.content if b.type == "text")
 
@@ -48,4 +50,7 @@ if st.button("Sjekk e-posten"):
 
         st.subheader("🤖 AI-vurdering")
         st.markdown(ai_tekst)
-        
+
+        with st.expander("🔒 Dette ble sendt til AI-en (personopplysninger skjult)"):
+            st.text(skjult)
+            
