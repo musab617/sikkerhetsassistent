@@ -47,3 +47,28 @@ def sjekk_hasteord(tekst):
 
 def kjor_alle_sjekker(tekst):
     return sjekk_lenker(tekst) + sjekk_avsender(tekst) + sjekk_hasteord(tekst)
+
+
+
+
+NIVAER = ["LAV", "MIDDELS", "HØY"]
+
+
+def regel_risiko(funn):
+    if len(funn) >= 3:
+        return "HØY"
+    if len(funn) >= 1:
+        return "MIDDELS"
+    return "LAV"
+
+
+def les_ai_risiko(ai_tekst):
+    forste_linje = ai_tekst.strip().split("\n")[0].upper()
+    for nivaa in ["HØY", "MIDDELS", "LAV"]:
+        if nivaa in forste_linje:
+            return nivaa
+    return "MIDDELS"
+
+
+def samlet_risiko(funn, ai_tekst):
+    return max(regel_risiko(funn), les_ai_risiko(ai_tekst), key=NIVAER.index)

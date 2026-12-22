@@ -1,7 +1,7 @@
 import streamlit as st
 from dotenv import load_dotenv
 import anthropic
-from sjekker import kjor_alle_sjekker
+from sjekker import kjor_alle_sjekker, samlet_risiko
 
 load_dotenv()
 client = anthropic.Anthropic()
@@ -17,6 +17,28 @@ if st.button("Sjekk e-posten"):
     else:
         funn = kjor_alle_sjekker(epost)
 
+        with st.spinner("Analyserer..."):
+            svar = client.beta.messages.create(
+                model="claude-opus-5-6",
+                max_tokens=2000,
+                betas=["server-side-fallback-2026-07-01"],
+                fallbacks="default",
+                system="Du er en sikkerhetsekspert. Vurder om e-posten er phishing. "
+                       "Start svaret med nøyaktig én linje: RISIKO: LAV, RISIKO: MIDDELS "
+                       "eller RISIKO: HØY. Skriv deretter 2-3 korte grunner på norsk.",
+                messages=[{"role": "user", "content":
+                           f"E-post:\n{epost}\n\nVåre automatiske sjekker fant:\n{funn}"}],
+            )
+        ai_tekst = "".join(b.text for b in svar.content if b.type == "text")
+
+        risiko = samlet_risiko(funn, ai_tekst)
+        if risiko == "HØY":
+            st.error("🔴 HØY RISIKO: Dette ligner phishing. Ikke klikk på noe!")
+        elif risiko == "MIDDELS":
+            st.warning("🟡 MIDDELS RISIKO: Vær forsiktig.")
+        else:
+            st.success("🟢 LAV RISIKO: Ser trygg ut.")
+
         st.subheader("🔍 Våre egne sjekker")
         if funn:
             for f in funn:
@@ -25,17 +47,5 @@ if st.button("Sjekk e-posten"):
             st.write("✅ Fant ingen kjente faresignaler.")
 
         st.subheader("🤖 AI-vurdering")
-        with st.spinner("Analyserer..."):
-            svar = client.beta.messages.create(
-                model="claude-opus-5-6",
-                max_tokens=2000,
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-                system="Du er en sikkerhetsekspert. Vurder om e-posten er phishing. "
-                       "Svar kort på norsk: risiko (lav/middels/høy) og 2-3 grunner.",
-                messages=[{"role": "user", "content":
-                           f"E-post:\n{epost}\n\nVåre automatiske sjekker fant:\n{funn}"}],
-            )
-        for blokk in svar.content:
-            if blokk.type == "text":
-                st.markdown(blokk.text)
+        st.markdown(ai_tekst)
+        
