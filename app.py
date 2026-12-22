@@ -6,12 +6,31 @@ from sjekker import kjor_alle_sjekker, samlet_risiko, skjul_personopplysninger
 load_dotenv()
 client = anthropic.Anthropic()
 
+st.set_page_config(page_title="Sikkerhetsassistent", page_icon="🛡️")
+
+EKSEMPEL = """Fra: kundeservice@posten-norge.top
+Emne: Pakken din venter!
+Hei! Pakken din kan ikke leveres. Betal 29 kr innen 24 timer:
+http://posten-betal.top/pay
+Ring oss på 912 34 567 hvis du har spørsmål."""
+
+
+def fyll_eksempel():
+    st.session_state.epost = EKSEMPEL
+
+
 st.title("🛡️ Sikkerhetsassistent")
-st.write("Lim inn en e-post, så vurderer vi om den er phishing.")
+st.markdown("#### Er denne e-posten svindel? Få svar på sekunder.")
+st.caption("Kombinerer egne sikkerhetsregler med AI. Personopplysninger skjules før analysen.")
 
-epost = st.text_area("E-posten:", height=250)
+epost = st.text_area("Lim inn e-posten her:", height=220, key="epost",
+                     placeholder="Fra: ...\nEmne: ...\n\nTeksten i e-posten...")
 
-if st.button("Sjekk e-posten"):
+kol1, kol2 = st.columns(2)
+sjekk = kol1.button("🔍 Sjekk e-posten", type="primary", width="stretch")
+kol2.button("📧 Prøv et eksempel", on_click=fyll_eksempel, width="stretch")
+
+if sjekk:
     if not epost.strip():
         st.warning("Lim inn en e-post først.")
     else:
@@ -35,22 +54,28 @@ if st.button("Sjekk e-posten"):
 
         risiko = samlet_risiko(funn, ai_tekst)
         if risiko == "HØY":
-            st.error("🔴 HØY RISIKO: Dette ligner phishing. Ikke klikk på noe!")
+            st.error("### 🔴 HØY RISIKO\nDette ligner phishing. Ikke klikk på lenker eller svar.")
         elif risiko == "MIDDELS":
-            st.warning("🟡 MIDDELS RISIKO: Vær forsiktig.")
+            st.warning("### 🟡 MIDDELS RISIKO\nVær forsiktig og sjekk avsenderen.")
         else:
-            st.success("🟢 LAV RISIKO: Ser trygg ut.")
+            st.success("### 🟢 LAV RISIKO\nFant ingen tydelige tegn på svindel.")
 
-        st.subheader("🔍 Våre egne sjekker")
-        if funn:
-            for f in funn:
-                st.write("⚠️ " + f)
-        else:
-            st.write("✅ Fant ingen kjente faresignaler.")
-
-        st.subheader("🤖 AI-vurdering")
-        st.markdown(ai_tekst)
+        kol_a, kol_b = st.columns(2)
+        with kol_a:
+            with st.container(border=True):
+                st.subheader("🔍 Egne sjekker")
+                if funn:
+                    for f in funn:
+                        st.write("⚠️ " + f)
+                else:
+                    st.write("✅ Fant ingen kjente faresignaler.")
+        with kol_b:
+            with st.container(border=True):
+                st.subheader("🤖 AI-vurdering")
+                st.markdown(ai_tekst)
 
         with st.expander("🔒 Dette ble sendt til AI-en (personopplysninger skjult)"):
             st.text(skjult)
-            
+
+st.divider()
+st.caption("Laget av Musab Ahmed · Python, Streamlit og Claude API · Ingen e-poster lagres.")
