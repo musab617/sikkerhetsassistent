@@ -35,7 +35,7 @@ def sjekk_avsender(tekst):
     funn = []
     for lenke in finn_lenker(tekst):
         domene = lenke.split("/")[2].lower()
-        if not domene.endswith(avsender):
+        if domene != avsender and not domene.endswith("." + avsender):
             funn.append(f"Avsender ({avsender}) og lenke ({domene}) har ulike domener")
     return funn
 
