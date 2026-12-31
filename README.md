@@ -1,5 +1,7 @@
 # 🛡️ Svindelsjekk – AI Phishing Checker
 
+[![Tests](https://github.com/musab617/sikkerhetsassistent/actions/workflows/tests.yml/badge.svg)](https://github.com/musab617/sikkerhetsassistent/actions/workflows/tests.yml)
+
 **Live demo:** https://svindelsjekk.streamlit.app
 
 Paste a suspicious email and get a risk rating in seconds. Svindelsjekk combines
@@ -35,9 +37,24 @@ Email text ──► Rule checks ─────────────┐
      └──► Mask personal data ──► Claude ┘
 ```
 
+## Tests and CI/CD
+
+12 automated tests cover the phishing rules, the combined risk score and the masking of personal data. GitHub Actions runs them on every pull request, and Streamlit Cloud deploys new code from `main`.
+
+The first run caught a real security bug. A link to `falskposten.no` was accepted as `posten.no`, because the check only compared the end of the domain. The link now has to match the sender's domain exactly or be a real subdomain of it.
+
+![The failing test, then the fix](screenshots/ci-red-then-green.png)
+
+A scheduled workflow also opens the live app every six hours. It wakes the app if Streamlit has put it to sleep, and fails if the app does not load.
+
+```bash
+pip install pytest
+pytest
+```
+
 ## Tech stack
 
-Python · Streamlit · Anthropic Claude API · Regex · Streamlit Community Cloud
+Python · Streamlit · Anthropic Claude API · Regex · pytest · GitHub Actions · Streamlit Community Cloud
 
 ## Run it locally
 
